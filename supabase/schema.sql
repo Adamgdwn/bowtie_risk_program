@@ -303,3 +303,12 @@ select
   s.created_at as profile_created_at
 from public.user_settings s
 order by s.created_at desc;
+
+-- Keep user email addresses private. Recreating the view above restores Supabase's
+-- default public access, so these must stay after it.
+-- user_id and username stay readable for the sign-up username check.
+revoke all on public.account_directory from anon, authenticated;
+
+revoke select on public.user_profiles from anon, authenticated;
+grant select (user_id, username, created_at, updated_at)
+  on public.user_profiles to anon, authenticated;
