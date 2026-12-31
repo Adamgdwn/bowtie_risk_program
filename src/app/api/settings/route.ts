@@ -7,7 +7,6 @@ import { ByokProviderPreference } from "@/lib/ai/suggestions";
 const updateSchema = z.object({
   apiKey: z.string().optional(),
   selectedModel: z.string().optional(),
-  planTier: z.enum(["free", "pro", "team"]).optional(),
   byokProvider: z
     .enum(["auto", "openai", "openrouter", "anthropic", "gemini"])
     .optional(),
@@ -88,13 +87,11 @@ export async function PATCH(request: Request) {
       encrypted_api_key?: string;
       has_encrypted_api_key: boolean;
       selected_model: string;
-      plan_tier: "free" | "pro" | "team";
       byok_provider?: ByokProviderPreference;
     } = {
       user_id: user.id,
       has_encrypted_api_key: existing?.has_encrypted_api_key ?? false,
       selected_model: payload.selectedModel ?? "byok",
-      plan_tier: payload.planTier ?? "free",
       byok_provider: payload.byokProvider ?? "auto",
     };
 
@@ -113,7 +110,6 @@ export async function PATCH(request: Request) {
         encrypted_api_key: updatePayload.encrypted_api_key,
         has_encrypted_api_key: updatePayload.has_encrypted_api_key,
         selected_model: updatePayload.selected_model,
-        plan_tier: updatePayload.plan_tier,
       };
       const fallbackWrite = await supabase
         .from("user_settings")

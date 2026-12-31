@@ -172,8 +172,6 @@ drop policy if exists "user_profiles_delete_own" on public.user_profiles;
 create policy "user_profiles_delete_own" on public.user_profiles
 for delete using (auth.uid() = user_id);
 drop policy if exists "user_profiles_username_lookup" on public.user_profiles;
-create policy "user_profiles_username_lookup" on public.user_profiles
-for select using (true);
 
 create or replace function public.handle_auth_user_created()
 returns trigger
@@ -306,9 +304,39 @@ order by s.created_at desc;
 
 -- Keep user email addresses private. Recreating the view above restores Supabase's
 -- default public access, so these must stay after it.
--- user_id and username stay readable for the sign-up username check.
+-- People can read their own user_id and username. Nobody can list them.
 revoke all on public.account_directory from anon, authenticated;
 
 revoke select on public.user_profiles from anon, authenticated;
 grant select (user_id, username, created_at, updated_at)
-  on public.user_profiles to anon, authenticated;
+  on public.user_profiles to authenticated;
+
+-- Profile rows are written by the sign-up triggers, never by the website.
+revoke insert, update on public.user_profiles from anon, authenticated;
+
+-- Users can edit their own AI settings. The plan, billing, username and email columns
+-- can only be changed by the server or the triggers above.
+revoke insert, update on public.user_settings from anon, authenticated;
+grant insert (user_id, encrypted_api_key, has_encrypted_api_key, selected_model, byok_provider)
+  on public.user_settings to authenticated;
+grant update (user_id, encrypted_api_key, has_encrypted_api_key, selected_model, byok_provider)
+  on public.user_settings to authenticated;
+
+-- Lets the sign-up page check one username at a time without making the list readable.
+create or replace function public.username_available(candidate text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.user_profiles p where p.username = lower(btrim(candidate))
+  )
+  and not exists (
+    select 1 from public.user_settings s where lower(s.username) = lower(btrim(candidate))
+  );
+$$;
+
+revoke all on function public.username_available(text) from public;
+grant execute on function public.username_available(text) to anon, authenticated, service_role;

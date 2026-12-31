@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 
+const PLAN_LABELS = {
+  free: "Free (2 projects, BYOK)",
+  pro: "Pro (unlimited projects, BYOK)",
+  team: "Team (unlimited projects, managed model)",
+} as const;
+
 interface Props {
   initialSettings: {
     plan_tier: "free" | "pro" | "team";
@@ -13,7 +19,6 @@ interface Props {
 
 export function SettingsForm({ initialSettings }: Props) {
   const [apiKey, setApiKey] = useState("");
-  const [planTier, setPlanTier] = useState(initialSettings.plan_tier);
   const [selectedModel, setSelectedModel] = useState(initialSettings.selected_model ?? "byok");
   const [byokProvider, setByokProvider] = useState(initialSettings.byok_provider ?? "auto");
   const [message, setMessage] = useState("");
@@ -28,7 +33,6 @@ export function SettingsForm({ initialSettings }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           apiKey: apiKey || undefined,
-          planTier,
           selectedModel,
           byokProvider,
         }),
@@ -85,15 +89,9 @@ export function SettingsForm({ initialSettings }: Props) {
           Team tier managed model is currently a backend placeholder contract.
         </p>
         <div className="mt-3 grid gap-2 md:grid-cols-2">
-          <select
-            value={planTier}
-            onChange={(event) => setPlanTier(event.target.value as "free" | "pro" | "team")}
-            className="brand-select rounded-lg px-3 py-2 text-sm"
-          >
-            <option value="free">Free (2 projects, BYOK)</option>
-            <option value="pro">Pro $10 (unlimited, BYOK)</option>
-            <option value="team">Team $30 (unlimited, managed model)</option>
-          </select>
+          <p className="px-1 py-2 text-sm text-[#1F2933]">
+            <span className="font-semibold">Current plan:</span> {PLAN_LABELS[initialSettings.plan_tier]}
+          </p>
 
           <select
             value={selectedModel}
