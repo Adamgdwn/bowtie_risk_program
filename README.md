@@ -74,7 +74,7 @@ Next.js + TypeScript MVP for building Bowtie diagrams with guided structure, dra
   - `nodes`
   - `edges`
   - `user_settings` (includes `email`, `username`, plan tier, and AI settings)
-  - `user_profiles`
+  - `user_profiles` (private to each user; sign-up checks one name at a time with `username_available()`)
   - `account_directory` view (`email + username + plan_tier`), server-side access only
 
 ## Branding System
@@ -156,7 +156,7 @@ npm run dev
 ## Recommended Next Steps
 
 1. Add service-role secured model gateway for managed team plan inference and usage metering.
-2. Add subscription status sync from Stripe webhook to `user_settings.plan_tier`.
+2. Add subscription status sync from Stripe webhook to `user_settings.plan_tier`. Users can't change their own plan, so the webhook must use the service role.
 3. Add role-based collaboration tables (`project_members`, invitations, permissions).
 4. Add optional version snapshots (`project_snapshots`) for rollback/history.
 
